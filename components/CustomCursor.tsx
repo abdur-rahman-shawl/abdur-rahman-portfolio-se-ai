@@ -2,68 +2,88 @@
 
 import React, { useEffect, useRef } from 'react';
 import gsap from 'gsap';
+import { usePrefersReducedMotion } from '@/hooks/use-prefers-reduced-motion';
 
 export default function CustomCursor() {
   const cursorRef = useRef<HTMLDivElement>(null);
   const followerRef = useRef<HTMLDivElement>(null);
+  const prefersReducedMotion = usePrefersReducedMotion();
 
   useEffect(() => {
     const cursor = cursorRef.current;
     const follower = followerRef.current;
 
     if (!cursor || !follower) return;
+    if (prefersReducedMotion || window.matchMedia('(pointer: coarse)').matches) return;
 
-    const onMouseMove = (e: MouseEvent) => {
-      gsap.to(cursor, {
-        x: e.clientX,
-        y: e.clientY,
-        duration: 0.1,
-        ease: 'power2.out',
-      });
+    const cursorX = gsap.quickTo(cursor, 'x', { duration: 0.12, ease: 'power2.out' });
+    const cursorY = gsap.quickTo(cursor, 'y', { duration: 0.12, ease: 'power2.out' });
+    const followerX = gsap.quickTo(follower, 'x', { duration: 0.35, ease: 'power3.out' });
+    const followerY = gsap.quickTo(follower, 'y', { duration: 0.35, ease: 'power3.out' });
+
+    const onPointerMove = (event: PointerEvent) => {
+      cursorX(event.clientX);
+      cursorY(event.clientY);
+      followerX(event.clientX);
+      followerY(event.clientY);
+    };
+
+    const activateHover = () => {
+      gsap.to(cursor, { scale: 0.5, duration: 0.24 });
       gsap.to(follower, {
-        x: e.clientX,
-        y: e.clientY,
-        duration: 0.5,
-        ease: 'power2.out',
+        scale: 1.35,
+        borderColor: 'rgba(122, 175, 255, 0.85)',
+        backgroundColor: 'rgba(122, 175, 255, 0.14)',
+        duration: 0.24,
       });
     };
 
-    const onMouseEnterLink = () => {
-      gsap.to(cursor, { scale: 0.5, duration: 0.3 });
-      gsap.to(follower, { scale: 1.5, backgroundColor: 'rgba(255, 255, 255, 0.1)', duration: 0.3 });
+    const resetHover = () => {
+      gsap.to(cursor, { scale: 1, duration: 0.24 });
+      gsap.to(follower, {
+        scale: 1,
+        borderColor: 'rgba(255,255,255,0.3)',
+        backgroundColor: 'transparent',
+        duration: 0.24,
+      });
     };
 
-    const onMouseLeaveLink = () => {
-      gsap.to(cursor, { scale: 1, duration: 0.3 });
-      gsap.to(follower, { scale: 1, backgroundColor: 'transparent', duration: 0.3 });
+    const onPointerOver = (event: Event) => {
+      const target = event.target as HTMLElement | null;
+      if (!target) return;
+      if (target.closest('a,button,[role="button"],.cursor-pointer,input,textarea,select')) {
+        activateHover();
+      }
     };
 
-    window.addEventListener('mousemove', onMouseMove);
+    const onPointerOut = (event: Event) => {
+      const target = event.target as HTMLElement | null;
+      if (!target) return;
+      if (target.closest('a,button,[role="button"],.cursor-pointer,input,textarea,select')) {
+        resetHover();
+      }
+    };
 
-    const links = document.querySelectorAll('a, button, .cursor-pointer');
-    links.forEach((link) => {
-      link.addEventListener('mouseenter', onMouseEnterLink);
-      link.addEventListener('mouseleave', onMouseLeaveLink);
-    });
+    window.addEventListener('pointermove', onPointerMove, { passive: true });
+    document.addEventListener('pointerover', onPointerOver);
+    document.addEventListener('pointerout', onPointerOut);
 
     return () => {
-      window.removeEventListener('mousemove', onMouseMove);
-      links.forEach((link) => {
-        link.removeEventListener('mouseenter', onMouseEnterLink);
-        link.removeEventListener('mouseleave', onMouseLeaveLink);
-      });
+      window.removeEventListener('pointermove', onPointerMove);
+      document.removeEventListener('pointerover', onPointerOver);
+      document.removeEventListener('pointerout', onPointerOut);
     };
-  }, []);
+  }, [prefersReducedMotion]);
 
   return (
-    <div className="hidden md:block">
+    <div className="hidden md:block cursor-none">
       <div
         ref={cursorRef}
-        className="fixed top-0 left-0 w-2 h-2 bg-white rounded-full pointer-events-none z-[9999] mix-blend-difference transform -translate-x-1/2 -translate-y-1/2"
+        className="fixed top-0 left-0 z-[9999] h-2 w-2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white mix-blend-difference pointer-events-none"
       />
       <div
         ref={followerRef}
-        className="fixed top-0 left-0 w-8 h-8 border border-white/30 rounded-full pointer-events-none z-[9998] transform -translate-x-1/2 -translate-y-1/2 transition-colors"
+        className="fixed top-0 left-0 z-[9998] h-8 w-8 -translate-x-1/2 -translate-y-1/2 rounded-full border border-white/30 pointer-events-none"
       />
     </div>
   );

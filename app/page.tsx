@@ -5,9 +5,9 @@ import Projects from '@/components/Projects';
 import Contact from '@/components/Contact';
 import Footer from '@/components/Footer';
 
-export default function Home() {
+export default function HomePage() {
   return (
-    <main className="bg-[#050505] text-[#f5f5f5] min-h-screen">
+    <main className="min-h-screen bg-[var(--color-bg)] text-[var(--color-ink)]">
       <Hero />
       <About />
       <Experience />

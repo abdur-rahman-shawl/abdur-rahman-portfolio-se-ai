@@ -1,88 +1,117 @@
 'use client';
 
-import React, { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type MouseEvent } from 'react';
 import Link from 'next/link';
-import gsap from 'gsap';
-import { useLoader } from '@/components/LoaderContext';
 import { usePathname, useRouter } from 'next/navigation';
+import gsap from 'gsap';
+import { profile } from '@/lib/site-content';
+
+const items = [
+  { label: 'About', href: '#about' },
+  { label: 'Work', href: '#projects' },
+  { label: 'Experience', href: '#experience' },
+];
+
+function smoothScrollTo(target: string | number) {
+  const lenis = (window as any).lenis as { scrollTo: (value: string | number) => void } | undefined;
+  if (lenis) {
+    lenis.scrollTo(target);
+    return;
+  }
+
+  if (target === '#home' || target === 0) {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    return;
+  }
+
+  if (typeof target !== 'string') {
+    return;
+  }
+
+  const element = document.querySelector(target);
+  if (element) {
+    element.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+}
 
 export default function Navbar() {
-  const { isLoading } = useLoader();
   const navRef = useRef<HTMLElement>(null);
-  const [isScrolled, setIsScrolled] = useState(false);
   const pathname = usePathname();
   const router = useRouter();
+  const [isScrolled, setIsScrolled] = useState(false);
 
   useEffect(() => {
-    const handleWindowScroll = () => {
-      setIsScrolled(window.scrollY > 50);
+    const onScroll = () => {
+      setIsScrolled(window.scrollY > 36);
     };
-    window.addEventListener('scroll', handleWindowScroll);
-    return () => window.removeEventListener('scroll', handleWindowScroll);
+
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+    };
   }, []);
 
   useEffect(() => {
-    if (!navRef.current || isLoading) return;
-    
+    if (!navRef.current) return;
+
     gsap.fromTo(
       navRef.current,
-      { y: -100, opacity: 0 },
-      { y: 0, opacity: 1, duration: 1, ease: 'power3.out', delay: 0.2 }
+      { y: -28, opacity: 0 },
+      { y: 0, opacity: 1, duration: 0.9, ease: 'power3.out', delay: 0.1 }
     );
-  }, [isLoading]);
+  }, []);
 
-  const handleScroll = (e: React.MouseEvent<HTMLAnchorElement>, targetId: string) => {
-    e.preventDefault();
-    
-    // If we are not on the home page, redirect to the home page with the hash
+  const handleNavClick = (event: MouseEvent<HTMLAnchorElement>, target: string) => {
+    event.preventDefault();
+
     if (pathname !== '/') {
-      router.push(`/${targetId === '#home' ? '' : targetId}`);
+      router.push(target === '#home' ? '/' : `/${target}`);
       return;
     }
 
-    const lenis = (window as any).lenis;
-
-    if (targetId === '#home') {
-      if (lenis) {
-        lenis.scrollTo(0);
-      } else {
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-      }
-      return;
-    }
-
-    if (lenis) {
-      lenis.scrollTo(targetId);
-    } else {
-      const target = document.querySelector(targetId);
-      if (target) {
-        target.scrollIntoView({ behavior: 'smooth' });
-      }
-    }
+    smoothScrollTo(target === '#home' ? 0 : target);
   };
 
   return (
-    <div className="fixed top-0 left-0 w-full z-50 flex justify-center mt-6">
-      <nav 
-        ref={navRef} 
-        className={`flex items-center gap-4 md:gap-8 px-5 py-2.5 rounded-full transition-all duration-300 opacity-0 ${
-          isScrolled 
-            ? 'bg-[#111111]/90 backdrop-blur-md border border-white/10 shadow-lg' 
-            : 'bg-transparent border border-transparent'
+    <header className="pointer-events-none fixed inset-x-0 top-0 z-50 flex justify-center px-4 pt-5">
+      <nav
+        ref={navRef}
+        className={`pointer-events-auto flex w-full max-w-[1060px] items-center justify-between rounded-full border px-3 py-2.5 transition-all duration-500 md:px-4 ${
+          isScrolled
+            ? 'border-white/15 bg-black/65 shadow-[0_16px_55px_-30px_rgba(0,0,0,0.9)] backdrop-blur-xl'
+            : 'border-white/8 bg-black/25 backdrop-blur-md'
         }`}
       >
-        <Link href="/" onClick={(e) => handleScroll(e, '#home')} className="text-xl font-serif font-bold tracking-tighter cursor-pointer flex items-center pr-2 md:pr-4 border-r border-white/20">
-          AR.
+        <Link
+          href="/"
+          onClick={(event) => handleNavClick(event, '#home')}
+          className="cursor-pointer rounded-full border border-white/10 px-3 py-1.5 text-sm font-medium tracking-[0.18em] text-white/90 transition-colors hover:border-white/25 hover:text-white"
+        >
+          AR
         </Link>
-        <div className="flex items-center gap-4 md:gap-6 text-sm font-medium">
-          <Link href="/#home" onClick={(e) => handleScroll(e, '#home')} className="text-white/70 hover:text-white transition-colors cursor-pointer hidden md:block">Home</Link>
-          <Link href="/#about" onClick={(e) => handleScroll(e, '#about')} className="text-white/70 hover:text-white transition-colors cursor-pointer">About</Link>
-          <Link href="/#projects" onClick={(e) => handleScroll(e, '#projects')} className="text-white/70 hover:text-white transition-colors cursor-pointer">Work</Link>
+
+        <div className="hidden items-center gap-1.5 md:flex">
+          {items.map((item) => (
+            <Link
+              key={item.href}
+              href={`/${item.href}`}
+              onClick={(event) => handleNavClick(event, item.href)}
+              className="cursor-pointer rounded-full px-4 py-2 text-xs uppercase tracking-[0.18em] text-white/65 transition-all hover:bg-white/8 hover:text-white"
+            >
+              {item.label}
+            </Link>
+          ))}
         </div>
-        <Link href="/#contact" onClick={(e) => handleScroll(e, '#contact')} className="ml-2 bg-[#2a2a2a] hover:bg-[#3a3a3a] text-white border border-white/5 rounded-full px-5 py-2 text-sm font-medium transition-colors cursor-pointer flex-shrink-0">
-          Contact
+
+        <Link
+          href={`mailto:${profile.email}`}
+          className="cursor-pointer rounded-full border border-white/20 bg-white px-4 py-2 text-xs font-semibold uppercase tracking-[0.16em] text-black transition-all hover:-translate-y-0.5 hover:shadow-[0_14px_28px_-18px_rgba(255,255,255,0.9)]"
+        >
+          Let&apos;s Talk
         </Link>
       </nav>
-    </div>
+    </header>
   );
 }

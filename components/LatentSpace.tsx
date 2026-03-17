@@ -4,6 +4,11 @@ import React, { useRef, useMemo } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 
+const hashFloat = (seed: number) => {
+  const value = Math.sin(seed * 12.9898) * 43758.5453123;
+  return value - Math.floor(value);
+};
+
 const vertexShader = `
 uniform float u_time;
 uniform vec2 u_mouse;
@@ -128,24 +133,24 @@ void main() {
 const ParticleField = () => {
   const meshRef = useRef<THREE.Points>(null);
   const { pointer, gl } = useThree();
+  const pointerVec = useMemo(() => new THREE.Vector2(), []);
 
   // Volume Fix: Increased count significantly and spread them out to fill edges
   const [positions, randoms] = useMemo(() => {
-    const count = 3000; // 3x more particles
+    const count = 3000;
     const pos = new Float32Array(count * 3);
     const rnd = new Float32Array(count);
 
     for (let i = 0; i < count; i++) {
-      // Widen the distribution to an ellipsoid so it covers modern 16:9 / mobile screens better
-      const r = Math.pow(Math.random(), 0.5) * 9.0;
-      const theta = Math.random() * 2 * Math.PI;
-      const phi = Math.acos(2 * Math.random() - 1);
+      const r = Math.pow(hashFloat(i + 1), 0.5) * 9.0;
+      const theta = hashFloat(i + 1001) * 2 * Math.PI;
+      const phi = Math.acos(2 * hashFloat(i + 2001) - 1);
 
-      pos[i * 3] = r * Math.sin(phi) * Math.cos(theta) * 1.8; // Stretch width (X)
-      pos[i * 3 + 1] = r * Math.sin(phi) * Math.sin(theta) * 1.2; // Stretch height (Y)
-      pos[i * 3 + 2] = r * Math.cos(phi); // Depth (Z)
+      pos[i * 3] = r * Math.sin(phi) * Math.cos(theta) * 1.8;
+      pos[i * 3 + 1] = r * Math.sin(phi) * Math.sin(theta) * 1.2;
+      pos[i * 3 + 2] = r * Math.cos(phi);
 
-      rnd[i] = Math.random();
+      rnd[i] = hashFloat(i + 3001);
     }
     return [pos, rnd];
   }, []);
@@ -165,9 +170,9 @@ const ParticleField = () => {
       const material = meshRef.current.material as THREE.ShaderMaterial;
       material.uniforms.u_time.value = state.clock.elapsedTime;
 
-      // Smoothly track mouse if it's on screen
+      pointerVec.set(pointer.x, pointer.y);
       material.uniforms.u_mouse.value.lerp(
-        new THREE.Vector2(pointer.x, pointer.y),
+        pointerVec,
         0.05
       );
 
@@ -175,13 +180,13 @@ const ParticleField = () => {
       meshRef.current.rotation.y = state.clock.elapsedTime * 0.03;
       meshRef.current.rotation.x = Math.sin(state.clock.elapsedTime * 0.015) * 0.05;
     }
-  });
+  }, -1);
 
   return (
     <points ref={meshRef}>
       <bufferGeometry>
-        <bufferAttribute attach="attributes-position" count={positions.length / 3} array={positions} itemSize={3} />
-        <bufferAttribute attach="attributes-a_random" count={randoms.length} array={randoms} itemSize={1} />
+        <bufferAttribute attach="attributes-position" args={[positions, 3]} />
+        <bufferAttribute attach="attributes-a_random" args={[randoms, 1]} />
       </bufferGeometry>
       <shaderMaterial
         vertexShader={vertexShader}

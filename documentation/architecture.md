@@ -1,43 +1,67 @@
-# Abdur Rahman Portfolio - Architecture & Aesthetic Documentation
+# Portfolio Architecture Documentation
 
 ## Overview
-This documentation provides an architectural and aesthetic breakdown of the Abdur Rahman portfolio site. The site is designed as a high-fidelity, cinematic "1:1 Pixel Perfect" digital experience, heavily influenced by Awwwards and Framer design patterns. It emphasizes intentional scrolling, weighted professional animations, and a premium dark-themed visual language.
+
+This portfolio is a premium, motion-led Next.js App Router experience presenting Abdur Rahman's GenAI engineering work through a narrative homepage and static case-study pages.
+
+## Core Goals
+
+- Showcase engineering depth with strong visual direction
+- Keep interactions cinematic but restrained and performant
+- Maintain scalable architecture for adding projects/content quickly
 
 ## Tech Stack
-The application is built using a modern, performance-oriented frontend stack:
-- **Framework:** Next.js (App Router, v15.4.9)
-- **UI Library:** React (v19.2.1)
-- **Styling:** Tailwind CSS (v4) with PostCSS
-- **Animation Engine:** 
-  - GSAP (v3.14.2) & `@gsap/react` for complex scroll-triggered animations and timelines.
-  - Motion (Framer Motion) for fluid component-level transitions.
-- **Smooth Scrolling:** Lenis (v1.3.18) for creating a native-feeling, weight-driven scroll experience essential for cinematic sites.
-- **Icons:** Lucide React
 
-## Project Structure
-The repository is organized following standard Next.js App Router conventions:
+- Next.js 15 App Router
+- React 19 + TypeScript
+- Tailwind CSS v4
+- GSAP + ScrollTrigger
+- Lenis for smooth-scroll behavior
+- Three.js / React Three Fiber for optional hero fallback visuals
 
-- `app/`
-  - `layout.tsx`: The root layout implementing global providers (SmoothScroll, LoaderContext, Navbar, CustomCursor) and defining the base dark theme `bg-[#050505] text-[#f5f5f5]`.
-  - `page.tsx`: The main landing page orchestrating the sequence of sections (`Hero`, `About`, `Experience`, `Projects`, `Contact`, `Footer`).
-  - `globals.css`: Global tailwind directives and base styles.
-  
-- `components/`
-  - **Core Sections:** `Hero.tsx`, `About.tsx`, `Experience.tsx`, `Projects.tsx`, `Contact.tsx`, `Footer.tsx`.
-  - **Interactive Elements:** 
-    - `CustomCursor.tsx`: Overrides the default cursor for a bespoke digital feel.
-    - `SmoothScroll.tsx`: Wrapper utilizing Lenis to enforce the weighted scroll behavior.
-    - `LoaderContext.tsx`: Manages the initial loading state and orchestrates entry animations.
-    - `Navbar.tsx`: Global navigation.
+## Structure
 
-## Aesthetic Direction & Design Philosophy
-The site meticulously avoids generic templates in favor of a "digital instrument" feel:
-- **Theme:** Ultra-dark mode (`#050505`) with off-white text (`#f5f5f5`) to reduce eye strain while maintaining stark, premium contrast.
-- **Typography:** A pairing of `Inter` (sans-serif, clean, modern) and `Playfair Display` (serif, elegant, editorial). The Hero section utilizes massive viewport-scaled text (`text-[12vw]`) with tight tracking and leading (`leading-[0.85] tracking-tighter`) to create a brutalist yet refined poster-like impact.
-- **Motion & Layout:** 
-  - **Parallax & Depth:** Achieved via GSAP ScrollTrigger (e.g., in the Hero section where the background and content move at different speeds).
-  - **Micro-interactions:** Custom cursors, text reveal lines (`y: 100` to `y: 0` with opacity fades), and ambient glowing orbs (mix-blend-screen blur pulse effects).
-  - **Pacing:** Animations are staggered and specifically eased (`power4.out`, `power3.out`) to feel deliberate, avoiding bouncy or overly frantic transitions.
+- `app/layout.tsx`: global shell, fonts, metadata, smooth-scroll + nav
+- `app/page.tsx`: homepage composition
+- `app/projects/[slug]/page.tsx`: SSG case-study route with metadata
+- `components/*`: section components and motion-aware UI
+- `lib/site-content.ts`: typed single source of truth for all portfolio content
+- `hooks/use-prefers-reduced-motion.ts`: accessibility motion guard
 
-## Conclusion
-The architecture is tightly coupled with its animation libraries, relying on GSAP and Lenis at the layout level to dictate the user's journey. This ensures that every interaction feels cohesive, performant, and aligned with world-class creative engineering standards.
+## Content Model
+
+`lib/site-content.ts` provides:
+
+- Profile data
+- Core stats
+- Experience entries
+- Skill clusters
+- Projects (home + detail route shared)
+- Helper methods (`getProjectBySlug`, `getProjectSlugs`, `getAdjacentProjects`)
+
+## Motion System
+
+- GSAP timelines for reveal choreography and section pacing
+- ScrollTrigger for scroll-coupled movement
+- Lenis integration with lifecycle-safe cleanup
+- Reduced-motion mode disables heavy transitions globally
+
+## Performance Notes
+
+- Case-study pages are statically generated with `generateStaticParams`
+- Hero WebGL fallback is dynamically imported to avoid unnecessary initial JS weight
+- Images use Next.js `Image` with `sizes` hints
+
+## Accessibility Notes
+
+- Semantic sections and heading hierarchy
+- Keyboard reachable links/buttons
+- Form labels and `aria-live` status messaging
+- Reduced-motion preference respected
+
+## Maintenance Workflow
+
+1. Update content in `lib/site-content.ts`
+2. Add project assets in `public/...`
+3. Validate with `npm run lint && npm run build`
+4. Review responsive behavior and motion pacing
